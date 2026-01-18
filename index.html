@@ -1,0 +1,2167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NotePulse · 交互原型</title>
+  <style>
+    :root{
+      --bg:#F6F7FB; --card:#FFFFFF; --text:#111827; --sub:#6B7280; --border:#E5E7EB;
+      --primary:#3B82F6; --primary-soft:#DFEDFE;
+      --success:#10B981; --success-soft:#DEFCEF;
+      --warning:#F59E0B; --danger:#EF4444; --violet:#8b5cf6;
+      --shadow: 0 10px 25px rgba(17,24,39,.08);
+      --shadow2: 0 18px 50px rgba(0,0,0,.28);
+      --radius-card:18px; --radius-btn:14px; --radius-pill:999px;
+      --w:390px; --h:844px; --dur: 220ms; --easing: cubic-bezier(.2,.8,.2,1);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Inter","SF Pro Display","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+      background:#0b1020;color:var(--text);
+      display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;
+    }
+    .device{
+      width:var(--w);height:var(--h);
+      background:var(--bg);
+      border-radius:36px;position:relative;overflow:hidden;
+      box-shadow:0 25px 60px rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .statusbar{height:18px;width:100%}
+    .topnav{
+      height:70px;
+      padding:10px 16px 10px 12px;
+      display:flex;align-items:center;gap:10px;
+      position:sticky;top:0;z-index:20;
+      background:linear-gradient(to bottom, rgba(246,247,251,.95), rgba(246,247,251,.85));
+      backdrop-filter: blur(10px);
+    }
+    .back{
+      width:36px;height:36px;border-radius:12px;
+      display:grid;place-items:center;color:var(--sub);
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.65);
+      cursor:pointer;user-select:none;
+      transition: transform var(--dur) var(--easing);
+    }
+    .back:active{transform:scale(.96)}
+    .title{
+      font-size:18px;font-weight:950;letter-spacing:.2px;
+      flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    .right{
+      font-size:13px;font-weight:900;color:var(--primary);
+      cursor:pointer;user-select:none;
+      padding:10px 12px;border-radius:12px;
+      background:rgba(223,237,254,.8);
+      border:1px solid rgba(59,130,246,.12);
+      transition: transform var(--dur) var(--easing);
+      display:none;
+    }
+    .right:active{transform:scale(.98)}
+    .contentWrap{
+      height: calc(var(--h) - 18px - 70px - 86px);
+      overflow:hidden;position:relative;
+    }
+    .content{
+      height:100%;
+      overflow:auto;
+      padding:14px 16px 18px;
+      position:absolute;inset:0;
+      will-change: transform, opacity;
+      -webkit-overflow-scrolling: touch;
+    }
+    .content.enter{ animation: enter var(--dur) var(--easing) both; }
+    .content.pop{ animation: pop var(--dur) var(--easing) both; }
+    @keyframes enter{from{opacity:0; transform: translateX(10px);}to{opacity:1; transform: translateX(0);} }
+    @keyframes pop{from{opacity:0; transform: translateX(-10px);}to{opacity:1; transform: translateX(0);} }
+
+    .skeleton{
+      border-radius:16px;
+      background:linear-gradient(90deg, rgba(229,231,235,.9), rgba(229,231,235,.55), rgba(229,231,235,.9));
+      background-size: 240% 100%;
+      animation: shimmer 1.05s ease-in-out infinite;
+      border:1px solid rgba(229,231,235,.9);
+    }
+    @keyframes shimmer{0%{background-position: 0% 0%}100%{background-position: 120% 0%}}
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius-card);
+      box-shadow:0 1px 0 rgba(17,24,39,.03);
+      padding:16px;margin-bottom:14px;
+    }
+    .card h3{margin:0 0 8px 0;font-size:14px;font-weight:950}
+    .muted{color:var(--sub);font-size:13px;line-height:1.45}
+    .small{font-size:12px;color:var(--sub)}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .kpi{
+      background:var(--bg);
+      border:1px solid var(--border);
+      border-radius:16px;padding:12px;
+    }
+    .kpi .big{font-size:18px;font-weight:1000;margin-top:6px}
+    .sp12{height:12px}
+    .divider{height:1px;background:var(--border);margin:12px 0}
+    .step{font-size:12px;font-weight:1000;color:var(--sub)}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+
+    .btn{
+      border:none;border-radius:var(--radius-btn);
+      padding:12px 14px;
+      font-weight:950;font-size:14px;
+      cursor:pointer;
+      display:inline-flex;align-items:center;gap:8px;
+      user-select:none;
+      transition: transform var(--dur) var(--easing), filter var(--dur) var(--easing);
+      white-space:nowrap;
+    }
+    .btn:active{transform:scale(.98); filter:saturate(1.06)}
+    .btn.primary{background:var(--primary);color:#fff}
+    .btn.secondary{background:var(--primary-soft);color:var(--primary);border:1px solid rgba(59,130,246,.18)}
+    .btn.ghost{background:transparent;color:var(--primary);border:1px solid var(--border)}
+    .btn.danger{background:rgba(254,226,226,.9);color:var(--danger);border:1px solid rgba(239,68,68,.18)}
+    .btn.full{width:100%;justify-content:center}
+    .btn.small{padding:8px 10px;font-size:12px;border-radius:12px}
+
+    .pill{
+      border-radius:var(--radius-pill);
+      padding:6px 10px;
+      font-size:12px;font-weight:950;
+      border:1px solid transparent;
+      display:inline-flex;gap:6px;align-items:center;
+    }
+    .pill.neutral{background:var(--border);color:var(--sub)}
+    .pill.primary{background:var(--primary-soft);color:var(--primary);border-color:rgba(59,130,246,.14)}
+    .pill.success{background:var(--success-soft);color:var(--success);border-color:rgba(16,185,129,.14)}
+    .pill.warning{background:rgba(254,243,199,.9);color:var(--warning);border-color:rgba(245,158,11,.18)}
+    .pill.danger{background:rgba(254,226,226,.9);color:var(--danger);border-color:rgba(239,68,68,.18)}
+    .pill.violet{background:rgba(237,233,254,.95);color:var(--violet);border-color:rgba(139,92,246,.18)}
+
+    .chip{
+      border-radius:var(--radius-pill);
+      padding:6px 10px;
+      font-size:12px;font-weight:1000;
+      background:var(--primary-soft);
+      color:var(--primary);
+      border:1px solid rgba(59,130,246,.14);
+      cursor:pointer;user-select:none;
+      display:inline-flex;align-items:center;gap:8px;
+      transition: transform var(--dur) var(--easing);
+    }
+    .chip:active{transform:scale(.98)}
+    .dot{width:6px;height:6px;border-radius:50%;background:var(--primary)}
+
+    /* Tabs */
+    .tabs{
+      height:86px;
+      position:absolute;left:0;right:0;bottom:0;
+      background:rgba(255,255,255,.92);
+      border-top:1px solid var(--border);
+      display:flex;justify-content:space-around;
+      padding:10px 10px 24px;
+      gap:6px;
+      backdrop-filter: blur(10px);
+      z-index:30;
+    }
+    .tab{
+      width:80px;
+      display:flex;flex-direction:column;align-items:center;gap:6px;
+      font-size:12px;font-weight:950;
+      color:var(--sub);
+      cursor:pointer;user-select:none;
+    }
+    .tab .icon{width:22px;height:22px;border-radius:8px;background:var(--border)}
+    .tab.active{color:var(--primary)}
+    .tab.active .icon{background:var(--primary)}
+
+    /* Progress */
+    .progress{height:8px;background:rgba(229,231,235,.9);border-radius:999px;overflow:hidden;border:1px solid rgba(229,231,235,.9);}
+    .bar{height:100%;width:0%;background:var(--primary);border-radius:999px;transition: width 220ms var(--easing);}
+
+    /* Flip card */
+    .flipWrap{ perspective: 1000px; }
+    .flip{ width:100%; transform-style: preserve-3d; transition: transform 520ms var(--easing); position:relative; }
+    .flip.isBack{ transform: rotateY(180deg); }
+    .face{ backface-visibility: hidden; position:relative; }
+    .face.back{ transform: rotateY(180deg); position:absolute; inset:0; }
+
+    /* Options */
+    .opt{
+      width:100%;text-align:left;
+      padding:12px 12px;border-radius:14px;
+      border:1px solid var(--border);
+      background:var(--bg);
+      cursor:pointer;
+      font-weight:950;
+      display:flex;gap:10px;align-items:flex-start;
+      transition: transform var(--dur) var(--easing), border-color var(--dur) var(--easing);
+      user-select:none;
+    }
+    .opt:active{transform:scale(.99)}
+    .opt .key{min-width:28px}
+    .opt.selected{border-color: rgba(59,130,246,.55)}
+    .opt.correct{border-color: rgba(16,185,129,.75); background: rgba(222,252,239,.75)}
+    .opt.wrong{border-color: rgba(239,68,68,.65); background: rgba(254,226,226,.75)}
+
+    /* iOS list + swipe */
+    .swipeRow{
+      position:relative;border-radius:16px;overflow:hidden;margin-top:10px;
+      border:1px solid var(--border);background:var(--bg);touch-action: pan-y;
+    }
+    .swipeActions{position:absolute; inset:0; display:flex; justify-content:flex-end; align-items:stretch; gap:1px;}
+    .swBtn{
+      width:86px;display:flex;flex-direction:column;justify-content:center;align-items:center;
+      font-weight:950;font-size:12px;color:#fff;user-select:none;white-space:pre-line;
+    }
+    .swBtn.pin{background: var(--violet);}
+    .swBtn.del{background: var(--danger);}
+    .swipeMain{position:relative; transform: translateX(0px); transition: transform 160ms var(--easing); background:var(--bg);}
+    .swipeMain .inner{padding:12px;display:flex;align-items:center;justify-content:space-between;}
+    .listTitle{font-weight:950;font-size:13px}
+    .listDesc{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.35}
+    .chev{color:var(--sub);font-size:20px;font-weight:950}
+
+    /* Overlay + sheets */
+    .overlay{position:absolute; inset:0; background:rgba(0,0,0,.35); display:none; z-index:60;}
+    .overlay.show{display:block; animation: fade 160ms ease-out both;}
+    @keyframes fade{from{opacity:0}to{opacity:1}}
+    .sheet{
+      position:absolute; left:0; right:0; bottom:0;
+      background:#fff;
+      border-top-left-radius:22px;border-top-right-radius:22px;
+      border:1px solid var(--border);
+      padding:14px 16px 18px;
+      box-shadow: var(--shadow2);
+      transform: translateY(24px);
+      animation: up 180ms var(--easing) both;
+      will-change: transform;
+      max-height: 82%;
+      overflow:auto;
+    }
+    @keyframes up{from{transform:translateY(36px)}to{transform:translateY(0)}}
+    .handle{width:44px;height:5px;border-radius:999px;background:var(--border);margin:0 auto 10px;cursor:grab;user-select:none;}
+    .sheethead{display:flex;align-items:center;gap:10px}
+    .sheethead .h{font-weight:1000;font-size:14px;flex:1}
+    .sheethead .close{
+      color:var(--primary);font-weight:1000;cursor:pointer;user-select:none;
+      padding:8px 10px;border-radius:12px;background:rgba(223,237,254,.75);
+      border:1px solid rgba(59,130,246,.12);
+    }
+    .snippet{
+      margin-top:12px;background:var(--bg);border:1px solid var(--border);border-radius:16px;
+      padding:12px;font-size:12px;line-height:1.55;color:var(--text);white-space:pre-wrap;
+    }
+    mark{background:rgba(59,130,246,.18);color:var(--text);padding:0 2px;border-radius:4px}
+    .sheetactions{display:flex;gap:10px;margin-top:12px}
+    .sheetactions .btn{flex:1;justify-content:center}
+    .sheetGroup{margin-top:12px;border:1px solid var(--border);border-radius:18px;overflow:hidden;}
+    .sheetItem{padding:12px 14px;background:#fff;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;font-weight:950;}
+    .sheetItem + .sheetItem{border-top:1px solid var(--border)}
+    .sheetItem.danger{color:var(--danger)}
+    .sheetItem .r{color:var(--sub);font-weight:900}
+
+    /* Toast */
+    .toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:80;display:none;}
+    .toast.show{display:block}
+    .toast .inner{
+      background:rgba(17,24,39,.92);color:#fff;padding:12px 14px;border-radius:16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.25);font-size:13px;line-height:1.35;
+      animation: toastIn 200ms var(--easing) both;
+    }
+    @keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Inputs */
+    .textInput{width:100%;border:1px solid var(--border);border-radius:14px;padding:12px 12px;font:inherit;font-weight:900;outline:none;background:#fff;}
+    .textArea{width:100%;border:1px solid var(--border);border-radius:14px;padding:12px 12px;font:inherit;outline:none;min-height:120px;resize:none;background:#fff;}
+    .badge{
+      display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 6px;border-radius:999px;
+      font-size:11px;font-weight:1000;background:rgba(239,68,68,.92);color:#fff;margin-left:6px;
+    }
+
+    /* Segmented */
+    .seg{background:rgba(229,231,235,.7);border:1px solid rgba(229,231,235,.9);border-radius:14px;padding:4px;display:flex;gap:4px;}
+    .seg button{flex:1;border:none;border-radius:12px;padding:8px 10px;font-weight:950;font-size:12px;background:transparent;color:var(--sub);cursor:pointer;transition: transform var(--dur) var(--easing);}
+    .seg button:active{transform:scale(.99)}
+    .seg button.active{background:#fff;color:var(--text);box-shadow:0 6px 14px rgba(17,24,39,.08);}
+
+    /* Classroom input bar */
+    .inputBar{
+      position:sticky;bottom:0;
+      background:rgba(246,247,251,.95);
+      border-top:1px solid rgba(229,231,235,.9);
+      padding:12px;
+      border-radius:18px;
+      backdrop-filter: blur(10px);
+    }
+    .inputRow{display:flex;gap:10px;align-items:flex-end}
+    .miniText{flex:1;min-height:40px;max-height:140px}
+    .quickTags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .qtag{
+      border-radius:999px;padding:8px 10px;font-size:12px;font-weight:1000;
+      background:#fff;border:1px solid var(--border);color:var(--text);
+      cursor:pointer;user-select:none;transition: transform var(--dur) var(--easing);
+      display:inline-flex;align-items:center;gap:8px;
+    }
+    .qtag:active{transform:scale(.99)}
+    .qtag .ico{width:8px;height:8px;border-radius:50%}
+    .qtag.star .ico{background:var(--primary)}
+    .qtag.q .ico{background:var(--warning)}
+    .qtag.pin .ico{background:var(--success)}
+    .qtag.cam .ico{background:var(--violet)}
+    .qtag.mic .ico{background:var(--danger)}
+
+    /* Knowledge cards gallery */
+    .gallery{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .kcard{
+      background:#fff;border:1px solid var(--border);border-radius:18px;padding:12px;
+      box-shadow:0 1px 0 rgba(17,24,39,.03);
+      cursor:pointer;user-select:none;
+      transition: transform var(--dur) var(--easing);
+      min-height:120px;
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .kcard:active{transform:scale(.99)}
+    .kcard .t{font-weight:1000;font-size:13px;line-height:1.25}
+    .kcard .s{font-size:12px;color:var(--sub);line-height:1.35;flex:1}
+    .kcard .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  </style>
+</head>
+
+<body>
+  <div class="device" id="app">
+    <div class="statusbar"></div>
+
+    <div class="topnav">
+      <div class="back" id="navBack" title="返回">‹</div>
+      <div class="title" id="navTitle">NotePulse</div>
+      <div class="right" id="navRight"></div>
+    </div>
+
+    <div class="contentWrap">
+      <div class="content" id="view"></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab" data-tab="courses"><div class="icon"></div><div>课程</div></div>
+      <div class="tab" data-tab="notes"><div class="icon"></div><div>记录</div></div>
+      <div class="tab" data-tab="review"><div class="icon"></div><div>复习</div></div>
+      <div class="tab" data-tab="me"><div class="icon"></div><div>我的</div></div>
+    </div>
+
+    <div class="toast" id="toast"><div class="inner" id="toastInner"></div></div>
+
+    <div class="overlay" id="overlay">
+      <div class="sheet" id="sheet">
+        <div class="handle" id="sheetHandle"></div>
+        <div class="sheethead">
+          <div class="h" id="sheetTitle">Sheet</div>
+          <div class="close" id="sheetClose">关闭</div>
+        </div>
+        <div id="sheetBody"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================
+   NotePulse
+   - 更真实课堂输入：时间戳、快速标签、拍照/录音占位、输入条
+   - 整理中心：从课堂输入一键生成知识点/卡片/题目（启发式）
+   - 知识点卡片画廊：更像App的卡片展示
+   - 改源追溯 + 置信提示 + 确认门控
+========================= */
+
+const STORAGE_KEY = "NotePulse";
+const now = () => Date.now();
+const dayMs = 24*60*60*1000;
+function haptic(){ try{ if(navigator.vibrate) navigator.vibrate(10); }catch(e){} }
+function uid(prefix="id"){ return prefix + "-" + Math.random().toString(16).slice(2,10); }
+function escapeHtml(str){ return String(str).replace(/[&<>\"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s])); }
+function escapeExceptMarks(html){
+  const open="%%MARKOPEN%%", close="%%MARKCLOSE%%";
+  let s = html.replaceAll("<mark>", open).replaceAll("</mark>", close);
+  s = escapeHtml(s);
+  s = s.replaceAll(open, "<mark>").replaceAll(close, "</mark>");
+  return s;
+}
+function toastShow(msg){
+  toastInner.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>toast.classList.remove("show"), 1400);
+}
+function pillHtml(text, kind="neutral"){ return `<span class="pill ${kind}">${escapeHtml(text)}</span>`; }
+function confidenceKind(c){ return c==="高" ? "success" : (c==="中" ? "primary" : "warning"); }
+function statusKind(s){ return s==="已确认" ? "success" : (s==="已修改" ? "warning" : "neutral"); }
+function sourcesLabel(sources){ return sources.length===1 ? `来源 #${sources[0]}` : `来源 #${sources.join(" #")}`; }
+function chipHtml(label, sources){
+  const id = sources.join(",");
+  return `<span class="chip" data-action="openSource" data-sources="${id}"><span class="dot"></span>${escapeHtml(label)}</span>`;
+}
+function humanDue(ts){
+  const d = ts - now();
+  if(d <= 0) return "已到期";
+  const days = Math.round(d/dayMs);
+  if(days <= 1) return "明天";
+  return `${days} 天后`;
+}
+function seedState(){
+  const t = now();
+  return {
+    route: "courses/home",
+    stack: [],
+    activeTab: "courses",
+    navAnim: "enter",
+    settings: { reminder: "21:30", confirmedOnly: false },
+    classSession: null, // {course, startedAt, items:[{id, at, tag, type, text}]}
+
+    notes: [
+      {
+        id:"note-0110",
+        title:"01/10 缓存与局部性",
+        course:"计算机组成原理",
+        createdAt: t - 2*dayMs,
+        pinned: true,
+        blocks: {
+          "1":"⭐ 重点：时间局部性 / 空间局部性。命中率提升 → 平均访存时间下降。",
+          "2":"？ 不懂：AMAT = Hit time + Miss rate × Miss penalty。Miss penalty 的构成？",
+          "3":"📌 考点：三种冒险：数据/控制/结构（回看教材表格）。"
+        },
+        meta: { from:"manual", sessionId:null }
+      }
+    ],
+    currentNoteId: "note-0110",
+
+    concepts: [
+      { id:"c1", noteId:"note-0110", title:"局部性原理（Locality）", summary:"程序访问呈现时间/空间局部性；提升命中率可降低平均访存时间。", sources:["1"], confidence:"高", status:"待确认", tags:["⭐重点"], updatedAt:t, history:[] },
+      { id:"c2", noteId:"note-0110", title:"AMAT 平均访存时间", summary:"AMAT = Hit time + Miss rate × Miss penalty（与多级缓存相关）。", sources:["2"], confidence:"中", status:"待确认", tags:["？不懂"], updatedAt:t, history:[] }
+    ],
+    flashcards: [
+      { id:"f1", conceptId:"c1", noteId:"note-0110", q:"什么是时间局部性与空间局部性？", a:"时间局部性：短时间重复访问同一数据。\n空间局部性：访问某地址后倾向访问邻近地址。", sources:["1"], confidence:"高", status:"待确认", interval:0, ease:2.3, reps:0, dueAt:t, reviewedAt:null, stats:{seen:0, correct:0}, history:[] }
+    ],
+    quizzes: [
+      { id:"q1", conceptId:"c2", noteId:"note-0110", stem:"下列哪项最能描述 AMAT 的基本形式？", options:[
+          "AMAT = Hit time + Miss rate × Miss penalty",
+          "AMAT = Miss rate + Hit time × Miss penalty",
+          "AMAT = Hit rate × Miss penalty",
+          "AMAT = Miss penalty / Hit time"
+        ], correctIndex:0,
+        explanation:"AMAT 的经典形式：命中时间 + 未命中率×未命中代价。",
+        sources:["2"], confidence:"中", status:"待确认", dueAt:t, stats:{seen:0, correct:0}, history:[]
+      }
+    ],
+    mistakes: [],
+    review: { mode:"mixed", session:null },
+    overlay: { open:false, mode:null, payload:null, drag:{active:false, startY:0} },
+    ui: { toast:null, flipBack:false, quiz:{selected:null, checked:false}, conceptId:null, conceptFlip:{} }
+  };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return seedState();
+    const st = JSON.parse(raw);
+    if(!st.ui) st.ui = {toast:null, flipBack:false, quiz:{selected:null, checked:false}, conceptId:null, conceptFlip:{}};
+    if(!st.ui.conceptFlip) st.ui.conceptFlip = {};
+    return st;
+  }catch(e){ return seedState(); }
+}
+const state = loadState();
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function resetState(){ localStorage.removeItem(STORAGE_KEY); location.reload(); }
+
+/* DOM */
+const $ = (sel) => document.querySelector(sel);
+const view = $("#view");
+const navTitle = $("#navTitle");
+const navRight = $("#navRight");
+const navBack = $("#navBack");
+const overlay = $("#overlay");
+const sheet = $("#sheet");
+const sheetHandle = $("#sheetHandle");
+const sheetTitle = $("#sheetTitle");
+const sheetBody = $("#sheetBody");
+const sheetClose = $("#sheetClose");
+const toast = $("#toast");
+const toastInner = $("#toastInner");
+
+/* Navigation */
+function setNav({title, rightLabel=null, rightAction=null, showBack=true}){
+  navTitle.textContent = title;
+  if(rightLabel){
+    navRight.style.display = "block";
+    navRight.textContent = rightLabel;
+    navRight.onclick = rightAction || null;
+  } else {
+    navRight.style.display = "none";
+    navRight.textContent = "";
+    navRight.onclick = null;
+  }
+  navBack.style.display = showBack ? "grid" : "none";
+}
+function pushRoute(route){
+  stopLiveClock();
+  state.stack.push(state.route);
+  state.route = route;
+  state.navAnim = "enter";
+  saveState();
+  render(true);
+}
+function popRoute(){
+  stopLiveClock();
+  const prev = state.stack.pop();
+  if(prev){
+    state.route = prev;
+    state.navAnim = "pop";
+    saveState();
+    render(true);
+  }
+}
+navBack.addEventListener("click", () => {
+  if(state.overlay.open){ closeSheet(); return; }
+  if(state.stack.length===0) return;
+  popRoute();
+});
+
+/* Tabs */
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => {
+    const tab = t.getAttribute("data-tab");
+    state.activeTab = tab;
+    const map = { courses:"courses/home", notes:"notes/list", review:"review/home", me:"me/settings" };
+    state.route = map[tab];
+    state.stack = [];
+    state.navAnim = "enter";
+    saveState();
+    render(true);
+  });
+});
+
+/* Skeleton */
+function renderSkeleton(){
+  view.innerHTML = `
+    <div class="card skeleton" style="height:110px"></div>
+    <div class="card skeleton" style="height:160px"></div>
+    <div class="card skeleton" style="height:220px"></div>
+  `;
+}
+
+/* Overlay + sheets */
+function openSheet(mode, title, bodyHtml, payload=null){
+  state.overlay.open = true;
+  state.overlay.mode = mode;
+  state.overlay.payload = payload;
+  sheetTitle.textContent = title;
+  sheetBody.innerHTML = bodyHtml;
+  overlay.classList.add("show");
+  sheet.style.transform = "translateY(0px)";
+  state.overlay.drag = {active:false, startY:0};
+  saveState();
+}
+function closeSheet(){
+  state.overlay.open = false;
+  overlay.classList.remove("show");
+  saveState();
+}
+sheetClose.addEventListener("click", closeSheet);
+overlay.addEventListener("click", (e) => { if(e.target === overlay) closeSheet(); });
+
+sheetHandle.addEventListener("pointerdown", (e)=>{
+  state.overlay.drag.active = true;
+  state.overlay.drag.startY = e.clientY;
+  sheet.setPointerCapture(e.pointerId);
+});
+sheetHandle.addEventListener("pointermove", (e)=>{
+  if(!state.overlay.drag.active) return;
+  const dy = Math.max(0, e.clientY - state.overlay.drag.startY);
+  sheet.style.transform = `translateY(${dy}px)`;
+});
+sheetHandle.addEventListener("pointerup", (e)=>{
+  if(!state.overlay.drag.active) return;
+  state.overlay.drag.active = false;
+  const st = sheet.style.transform || "";
+  const m = /translateY\((\d+)px\)/.exec(st);
+  const dy = m ? Number(m[1]) : 0;
+  if(dy > 120) closeSheet();
+  else sheet.style.transform = "translateY(0px)";
+});
+
+/* Data helpers */
+function currentNote(){ return state.notes.find(n=>n.id===state.currentNoteId) || state.notes[0]; }
+function setCurrentNote(noteId){ state.currentNoteId = noteId; saveState(); }
+function pendingCounts(){
+  return {
+    concepts: state.concepts.filter(x=>x.status!=="已确认").length,
+    flashcards: state.flashcards.filter(x=>x.status!=="已确认").length,
+    quizzes: state.quizzes.filter(x=>x.status!=="已确认").length
+  };
+}
+function dueFlashcards(){ return state.flashcards.filter(c => c.dueAt <= now()); }
+function dueQuizzes(){ return state.quizzes.filter(q => q.dueAt <= now()); }
+
+/* Source trace */
+function openSourceSheet(sourceIds){
+  const note = currentNote();
+  const text = sourceIds.map(id => (note.blocks && note.blocks[id]) ? note.blocks[id] : `段落#${id}：未找到`).join("\n\n");
+  const highlighted = text
+    .replace(/\bAMAT\b/g, "<mark>AMAT</mark>")
+    .replace(/命中率/g, "<mark>命中率</mark>")
+    .replace(/局部性/g, "<mark>局部性</mark>")
+    .replace(/冒险/g, "<mark>冒险</mark>");
+  const body = `
+    <div class="snippet">${escapeExceptMarks(highlighted)}</div>
+    <div class="sheetactions">
+      <button class="btn secondary" data-action="dismissSheet">返回</button>
+      <button class="btn primary" data-action="dismissSheet">继续确认</button>
+    </div>
+    <div class="small" style="margin-top:10px">注意：低置信内容建议回看来源后再确认。</div>
+  `;
+  openSheet("source", "来源片段（高亮）", body, {sourceIds});
+}
+
+/* iOS action sheet */
+function openActionSheet(title, items, payload=null){
+  const group = `
+    <div class="sheetGroup">
+      ${items.map(it => `
+        <div class="sheetItem ${it.danger?'danger':''}" data-action="${it.action}" ${it.id?`data-id="${it.id}"`:''}>
+          <div>${escapeHtml(it.label)}</div>
+          <div class="r">${it.right ? escapeHtml(it.right) : ""}</div>
+        </div>
+      `).join("")}
+    </div>
+    <div class="sp12"></div>
+    <button class="btn secondary full" data-action="dismissSheet">取消</button>
+  `;
+  openSheet("actions", title, group, payload);
+  bindActionSheetItems();
+}
+function bindActionSheetItems(){
+  sheetBody.querySelectorAll(".sheetItem[data-action]").forEach(item=>{
+    item.addEventListener("click", ()=>{
+      const act = item.getAttribute("data-action");
+      const ctx = state.overlay.payload;
+      const id = item.getAttribute("data-id");
+
+      if(act==="dismissSheet"){ closeSheet(); return; }
+
+      // Longpress item ops
+      if(act==="lp_openSource"){
+        const obj = findItemByType(ctx.type, ctx.id);
+        if(obj?.sources?.length) openSourceSheet(obj.sources);
+        else { toastShow("无来源（示例）"); closeSheet(); }
+      }
+      if(act==="lp_edit"){
+        closeSheet();
+        editItem(ctx.type, ctx.id);
+      }
+      if(act==="lp_copy"){
+        const obj = findItemByType(ctx.type, ctx.id);
+        const txt = ctx.type==="concept" ? obj.title : (ctx.type==="flashcard" ? obj.q : obj.stem);
+        try{ navigator.clipboard?.writeText(txt); toastShow("已复制"); }catch(e){ toastShow("复制失败（浏览器限制）"); }
+        closeSheet();
+      }
+      if(act==="lp_delete"){
+        closeSheet();
+        deleteItem(ctx.type, ctx.id);
+      }
+
+      // Note list action
+      if(act==="note_pin"){ pinNote(id); closeSheet(); }
+      if(act==="note_delete"){ deleteNote(id); closeSheet(); }
+    }, {once:true});
+  });
+}
+
+/* Editing + history */
+function pushHistory(item, snapshot){
+  if(!item.history) item.history = [];
+  item.history.unshift({at: now(), snapshot});
+  if(item.history.length > 8) item.history = item.history.slice(0,8);
+}
+function findItemByType(type, id){
+  if(type==="concept") return state.concepts.find(x=>x.id===id);
+  if(type==="flashcard") return state.flashcards.find(x=>x.id===id);
+  if(type==="quiz") return state.quizzes.find(x=>x.id===id);
+  return null;
+}
+function confirmItem(type, id){
+  const obj = findItemByType(type, id);
+  if(!obj) return;
+  obj.status = "已确认";
+  obj.updatedAt = now();
+  saveState(); haptic(); toastShow("已确认"); render(false);
+}
+function editItem(type, id){
+  const obj = findItemByType(type, id);
+  if(!obj) return;
+  pushHistory(obj, JSON.parse(JSON.stringify(obj)));
+
+  if(type==="concept"){
+    const newTitle = prompt("编辑知识点标题：", obj.title);
+    if(newTitle === null) return;
+    const newSummary = prompt("编辑一句话摘要：", obj.summary);
+    if(newSummary === null) return;
+    obj.title = newTitle.trim() || obj.title;
+    obj.summary = newSummary.trim() || obj.summary;
+  } else if(type==="flashcard"){
+    const newQ = prompt("编辑卡片问题（Q）：", obj.q);
+    if(newQ === null) return;
+    const newA = prompt("编辑卡片答案（A）：", obj.a);
+    if(newA === null) return;
+    obj.q = newQ.trim() || obj.q;
+    obj.a = newA.trim() || obj.a;
+  } else if(type==="quiz"){
+    const newStem = prompt("编辑题干：", obj.stem);
+    if(newStem === null) return;
+    obj.stem = newStem.trim() || obj.stem;
+  }
+
+  obj.status = "已修改";
+  if(obj.confidence === "高") obj.confidence = "中";
+  obj.updatedAt = now();
+  saveState(); haptic(); toastShow("已修改（已保存历史）"); render(false);
+}
+function deleteItem(type, id){
+  if(!confirm("确定删除吗？")) return;
+  if(type==="concept") state.concepts = state.concepts.filter(x=>x.id!==id);
+  if(type==="flashcard") state.flashcards = state.flashcards.filter(x=>x.id!==id);
+  if(type==="quiz") state.quizzes = state.quizzes.filter(x=>x.id!==id);
+  saveState(); haptic(); toastShow("已删除"); render(false);
+}
+
+/* Notes ops */
+function pinNote(noteId){
+  const n = state.notes.find(x=>x.id===noteId);
+  if(!n) return;
+  n.pinned = !n.pinned;
+  saveState(); toastShow(n.pinned ? "已置顶" : "已取消置顶"); render(false);
+}
+function deleteNote(noteId){
+  if(!confirm("删除该记录？（原型：仅本地）")) return;
+  state.notes = state.notes.filter(x=>x.id!==noteId);
+  state.concepts = state.concepts.filter(x=>x.noteId!==noteId);
+  state.flashcards = state.flashcards.filter(x=>x.noteId!==noteId);
+  state.quizzes = state.quizzes.filter(x=>x.noteId!==noteId);
+  if(state.currentNoteId === noteId) state.currentNoteId = state.notes[0]?.id || null;
+  saveState(); toastShow("已删除记录"); render(false);
+}
+function exportJson(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "notepulse_export.json";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  toastShow("已导出 JSON");
+}
+
+/* Classroom: session */
+function startClassSession(courseName){
+  state.classSession = {
+    id: uid("sess"),
+    course: courseName,
+    startedAt: now(),
+    items: [
+      { id: uid("it"), at: now(), tag:"info", type:"meta", text:"（已开始课堂）建议用 ⭐/？/📌 进行标注。"},
+    ],
+    draft: { tag:"", text:"" }
+  };
+  saveState();
+}
+function formatElapsedFrom(startedAt){
+  if(!startedAt) return "00:00";
+  const d = Math.max(0, Date.now() - startedAt);
+  const m = Math.floor(d/60000);
+  const s = Math.floor((d%60000)/1000);
+  return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+function classElapsed(){
+  if(!state.classSession) return "00:00";
+  return formatElapsedFrom(state.classSession.startedAt);
+}
+let __np_liveClock = null;
+function startLiveClock(){
+  // 只更新计时文本
+  if(__np_liveClock) clearInterval(__np_liveClock);
+  __np_liveClock = setInterval(()=>{
+    if(state.route !== "courses/live") return;
+    const el = document.querySelector("#liveElapsed");
+    if(!el || !state.classSession) return;
+    el.textContent = formatElapsedFrom(state.classSession.startedAt);
+  }, 1000);
+}
+function stopLiveClock(){
+  if(__np_liveClock) clearInterval(__np_liveClock);
+  __np_liveClock = null;
+}
+function tagMeta(tag){
+  if(tag==="star") return {label:"⭐ 重点", pill:"primary"};
+  if(tag==="q") return {label:"？ 不懂", pill:"warning"};
+  if(tag==="pin") return {label:"📌 考点", pill:"success"};
+  if(tag==="photo") return {label:"📷 拍照", pill:"violet"};
+  if(tag==="audio") return {label:"🎙 录音", pill:"danger"};
+  return {label:"📝 记录", pill:"neutral"};
+}
+function addClassItem({tag="note", type="text", text=""}){
+  if(!state.classSession) return;
+  const t = text.trim();
+  if(type==="text" && !t){ toastShow("请输入内容"); return; }
+  state.classSession.items.unshift({
+    id: uid("it"),
+    at: now(),
+    tag, type,
+    text: t || (type==="photo" ? "（照片占位：板书/课件）" : (type==="audio" ? "（录音占位：讲解片段）" : ""))
+  });
+  state.classSession.draft.text = "";
+  saveState();
+  haptic();
+}
+function editClassItem(itemId){
+  const sess = state.classSession;
+  if(!sess) return;
+  const it = sess.items.find(x=>x.id===itemId);
+  if(!it) return;
+  const v = prompt("编辑课堂记录：", it.text);
+  if(v===null) return;
+  it.text = v.trim() || it.text;
+  saveState();
+  toastShow("已更新");
+  render(false);
+}
+function deleteClassItem(itemId){
+  const sess = state.classSession;
+  if(!sess) return;
+  sess.items = sess.items.filter(x=>x.id!==itemId);
+  saveState();
+  toastShow("已删除");
+  render(false);
+}
+function finalizeClassToNote(){
+  const sess = state.classSession;
+  if(!sess){ toastShow("没有课堂会话"); return; }
+
+  // convert items -> blocks (reverse chronological -> chronological)
+  const items = [...sess.items].filter(x=>x.type!=="meta").reverse();
+  const blocks = {};
+  items.forEach((it, idx)=>{
+    const hm = new Date(it.at).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+    const prefix = it.tag==="star" ? "⭐ 重点：" :
+                   it.tag==="q"    ? "？ 不懂：" :
+                   it.tag==="pin"  ? "📌 考点：" :
+                   it.tag==="photo"? "📷 拍照：" :
+                   it.tag==="audio"? "🎙 录音：" : "📝 记录：";
+    blocks[String(idx+1)] = `${prefix}(${hm}) ${it.text}`;
+  });
+
+  const title = new Date(sess.startedAt).toLocaleDateString().slice(5).replace("/","/") + " 课堂笔记";
+  const noteId = uid("note");
+  state.notes.unshift({
+    id: noteId,
+    title,
+    course: sess.course || "未命名课程",
+    createdAt: now(),
+    pinned: false,
+    blocks,
+    meta:{from:"class", sessionId: sess.id}
+  });
+  state.classSession = null;
+  setCurrentNote(noteId);
+  saveState();
+  toastShow("已生成课堂笔记");
+  state.activeTab = "notes";
+  state.route = "notes/detail";
+  state.stack = [];
+  state.navAnim = "enter";
+  saveState();
+  render(true);
+}
+
+/* Organize: generate from note (heuristic) */
+function normalizeText(s){
+  return s.replace(/^⭐\s*重点：|^？\s*不懂：|^📌\s*考点：|^📝\s*记录：|^📷\s*拍照：|^🎙\s*录音：/,"")
+          .replace(/\([^\)]*\)\s*/,"")
+          .trim();
+}
+function guessTitle(line){
+  // heuristic: take first clause up to punctuation
+  const t = normalizeText(line);
+  const cut = t.split(/。|；|;|，|,|：|:/)[0].trim();
+  if(cut.length <= 4) return t.slice(0, 12).trim() || "未命名知识点";
+  return cut.slice(0, 16);
+}
+function guessSummary(line){
+  const t = normalizeText(line);
+  return t.length > 56 ? t.slice(0, 56) + "…" : t;
+}
+function tagFromLine(line){
+  if(line.includes("⭐")) return {tag:"⭐重点", conf:"高"};
+  if(line.includes("📌")) return {tag:"📌考点", conf:"高"};
+  if(line.includes("？")) return {tag:"？不懂", conf:"低"};
+  if(line.includes("📷") || line.includes("🎙")) return {tag:"素材", conf:"中"};
+  return {tag:"课堂记录", conf:"中"};
+}
+function regenerateForNote(noteId){
+  const note = state.notes.find(n=>n.id===noteId);
+  if(!note) return;
+
+  // remove existing for note
+  state.concepts = state.concepts.filter(c=>c.noteId!==noteId);
+  state.flashcards = state.flashcards.filter(f=>f.noteId!==noteId);
+  state.quizzes = state.quizzes.filter(q=>q.noteId!==noteId);
+
+  const blocks = note.blocks || {};
+  const ids = Object.keys(blocks).sort((a,b)=>Number(a)-Number(b));
+  const createdAt = now();
+
+  const concepts = [];
+  ids.forEach(id=>{
+    const line = blocks[id] || "";
+    const meta = tagFromLine(line);
+    // skip pure media placeholders for concept extraction
+    if(line.includes("（照片占位") || line.includes("（录音占位")) return;
+
+    const title = guessTitle(line);
+    const summary = guessSummary(line);
+
+    // if it's question/unresolved, rephrase as question concept
+    let cTitle = meta.tag==="？不懂" ? `我不懂：${title}` : title;
+    let cSummary = meta.tag==="？不懂" ? `困惑点：${summary}（建议回看来源/教材补全）` : summary;
+
+    concepts.push({
+      id: uid("c"),
+      noteId,
+      title: cTitle,
+      summary: cSummary,
+      sources:[id],
+      confidence: meta.conf,
+      status:"待确认",
+      tags:[meta.tag],
+      updatedAt: createdAt,
+      history:[]
+    });
+  });
+
+  // de-duplicate by title (simple)
+  const seen = new Set();
+  const uniq = [];
+  concepts.forEach(c=>{
+    const key = c.title.replace(/\s+/g,"").slice(0,18);
+    if(seen.has(key)) return;
+    seen.add(key);
+    uniq.push(c);
+  });
+
+  state.concepts = state.concepts.concat(uniq);
+
+  // generate flashcards & quizzes
+  uniq.forEach(c=>{
+    const cid = c.id;
+    const q = c.tags.includes("？不懂") ? c.title : `解释：${c.title}？`;
+    const a = c.tags.includes("？不懂")
+      ? "（待你补全）\n1) 回看来源片段\n2) 查教材/课件\n3) 用自己的话写一句话解释"
+      : c.summary;
+
+    state.flashcards.push({
+      id: uid("f"),
+      conceptId: cid,
+      noteId,
+      q, a,
+      sources: c.sources,
+      confidence: c.confidence==="高" ? "中" : (c.confidence==="中" ? "中" : "低"),
+      status:"待确认",
+      interval:0,ease:2.2,reps:0,dueAt: now(),reviewedAt:null,
+      stats:{seen:0, correct:0}, history:[]
+    });
+
+    // quiz only for non-question concepts
+    if(!c.tags.includes("？不懂")){
+      const stem = `下列哪项最符合「${c.title}」的描述？`;
+      const correct = c.summary;
+      const wrong1 = "与原笔记不一致的说法（需回看来源验证）";
+      const wrong2 = "仅凭直觉的模糊解释（信息不足）";
+      const wrong3 = "与概念相反/无关的描述";
+      const options = [correct, wrong1, wrong2, wrong3].map(x=>x.length>26?x.slice(0,26)+"…":x);
+
+      state.quizzes.push({
+        id: uid("q"),
+        conceptId: cid,
+        noteId,
+        stem,
+        options,
+        correctIndex:0,
+        explanation:"此处为原型示例：正确选项由课堂笔记摘要生成；建议回看来源片段再确认。",
+        sources: c.sources,
+        confidence: c.confidence==="高" ? "中" : "低",
+        status:"待确认",
+        dueAt: now(),
+        stats:{seen:0, correct:0},
+        history:[]
+      });
+    }
+  });
+
+  saveState();
+}
+
+/* Review scheduling */
+function scheduleCard(card, grade){
+  card.stats.seen += 1;
+  const correct = grade >= 2;
+  if(correct) card.stats.correct += 1;
+
+  if(grade <= 1){
+    state.mistakes.unshift({type:"flashcard", refId:card.id, at:now(), reason: grade===0 ? "wrong":"hard"});
+    card.reps = 0;
+    card.interval = 0;
+    card.ease = Math.max(1.3, card.ease - (grade===0 ? 0.2 : 0.12));
+    card.dueAt = now() + (grade===0 ? 10 : 25) * 60*1000;
+  } else {
+    card.reps += 1;
+    const delta = grade === 2 ? 0.0 : 0.1;
+    card.ease = Math.min(2.6, Math.max(1.3, card.ease + delta));
+    if(card.reps === 1) card.interval = 1;
+    else if(card.reps === 2) card.interval = 3;
+    else card.interval = Math.round(card.interval * card.ease);
+    card.dueAt = now() + card.interval * dayMs;
+  }
+  card.reviewedAt = now();
+}
+function scheduleQuiz(qz, correct){
+  qz.stats.seen += 1;
+  if(correct) qz.stats.correct += 1;
+  if(!correct) state.mistakes.unshift({type:"quiz", refId:qz.id, at:now(), reason:"wrong"});
+  qz.dueAt = now() + (correct ? 2*dayMs : 30*60*1000);
+}
+
+/* Session */
+function startSession(mode){
+  const maxN = 5;
+  let queue = [];
+  if(mode === "flashcards"){
+    queue = dueFlashcards().slice(0, maxN).map(x=>x.id);
+  } else if(mode === "quizzes"){
+    queue = dueQuizzes().slice(0, maxN).map(x=>x.id);
+  } else {
+    const a = dueFlashcards().slice(0, Math.ceil(maxN/2)).map(x=>x.id);
+    const b = dueQuizzes().slice(0, Math.floor(maxN/2)).map(x=>x.id);
+    queue = a.concat(b);
+  }
+  if(queue.length === 0){ toastShow("暂无到期任务"); return; }
+  state.review.session = { type:mode, queueIds: queue, idx: 0, score:{correct:0,total:queue.length} };
+  state.ui.flipBack = false;
+  state.ui.quiz = {selected:null, checked:false};
+  saveState();
+  pushRoute("review/session");
+}
+function endSession(){
+  const s = state.review.session;
+  if(!s){ popRoute(); return; }
+  const msg = `完成：${s.score.correct}/${s.score.total} 正确`;
+  state.review.session = null;
+  saveState(); haptic(); toastShow(msg);
+  pushRoute("review/home");
+}
+function currentSessionItem(){
+  const s = state.review.session;
+  if(!s) return null;
+  const id = s.queueIds[s.idx];
+  if(id.startsWith("f")) return {type:"flashcard", item: state.flashcards.find(x=>x.id===id)};
+  return {type:"quiz", item: state.quizzes.find(x=>x.id===id)};
+}
+function nextInSession(){
+  const s = state.review.session;
+  if(!s) return;
+  s.idx += 1;
+  if(s.idx >= s.queueIds.length){ endSession(); return; }
+  state.ui.flipBack = false;
+  state.ui.quiz = {selected:null, checked:false};
+  saveState();
+  render(false);
+}
+
+/* Views */
+function renderCoursesHome(){
+  state.activeTab="courses";
+  setNav({
+    title:"计组 · NotePulse",
+    rightLabel:"课堂",
+    rightAction:()=>{
+      haptic();
+      if(!state.classSession) startClassSession("计算机组成原理");
+      pushRoute("courses/live");
+    },
+    showBack:false
+  });
+
+  const due = dueFlashcards().length + dueQuizzes().length;
+  const pending = pendingCounts();
+
+  view.innerHTML = `
+    <div class="card">
+      <h3>今日概览</h3>
+      <div class="grid2">
+        <div class="kpi"><div class="small">待确认内容</div><div class="big">${pending.concepts + pending.flashcards + pending.quizzes} 项</div></div>
+        <div class="kpi"><div class="small">今日到期</div><div class="big">${due} 项</div></div>
+      </div>
+      <div class="sp12"></div>
+      <button class="btn primary full" data-action="go" data-to="review/home">进入复习</button>
+    </div>
+
+    <div class="card">
+      <h3>课堂输入</h3>
+      <div class="muted">支持时间戳、快速标签、拍照/录音占位，以及“结束课堂→自动生成课堂笔记→一键整理生成知识点/卡片”。</div>
+      <div class="sp12"></div>
+      <button class="btn secondary full" data-action="go" data-to="courses/live">继续课堂输入</button>
+    </div>
+
+    <div class="card">
+      <h3>提示</h3>
+      <div class="muted">生成内容会标注来源与置信度；在确认前不会进入长期复习，以减少“把错的内容记牢”。</div>
+    </div>
+  `;
+}
+
+function renderCoursesLive(){
+  state.activeTab="courses";
+  const sess = state.classSession;
+  if(!sess){ startClassSession("计算机组成原理"); }
+
+  setNav({
+    title:`课堂模式 · ${state.classSession.course}`,
+    rightLabel:"结束",
+    rightAction:()=>{ haptic(); finalizeClassToNote(); },
+    showBack:true
+  });
+
+  const items = state.classSession.items;
+  const elapsed = classElapsed();
+  // 开启轻量计时（仅更新文本，不重绘整个页面）
+  setTimeout(startLiveClock, 0);
+
+  view.innerHTML = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <div class="step">课堂进行中</div>
+          <div style="font-weight:1000;font-size:16px;margin-top:6px"><span id="liveElapsed">${escapeHtml(elapsed)}</span> <span class="pill violet" style="margin-left:8px">实时记录</span></div>
+        </div>
+        <button class="btn secondary small" data-action="classHelp">指南</button>
+      </div>
+      <div class="divider"></div>
+      <div class="muted">建议：听到关键结论用 ⭐；遇到不懂用 ？；老师强调/考试点用 📌；拍照/录音用占位快速记录。</div>
+    </div>
+
+    <div class="card">
+      <h3>课堂流</h3>
+      <div class="muted">点击条目可编辑；左滑/长按可删除（示例用长按菜单）。</div>
+
+      ${items.map(it=>{
+        const hm = new Date(it.at).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+        const meta = tagMeta(it.tag);
+        const title = (it.type==="photo") ? "照片" : (it.type==="audio" ? "录音" : "文本");
+        const t = it.type==="meta" ? "系统" : title;
+        return `
+          <div class="swipeRow" data-longpress="classitem" data-id="${it.id}">
+            <div class="swipeMain">
+              <div class="inner" data-action="editClassItem" data-id="${it.id}">
+                <div style="flex:1">
+                  <div class="listTitle">${pillHtml(meta.label, meta.pill)} <span class="pill neutral" style="margin-left:6px">${t}</span></div>
+                  <div class="listDesc">${escapeHtml(it.text)}\n<span class="mono">${hm}</span></div>
+                </div>
+                <div class="chev">›</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+
+    <div class="inputBar">
+      <div class="step">快速输入</div>
+      <div class="inputRow" style="margin-top:8px">
+        <textarea id="classDraft" class="textArea miniText" placeholder="输入一句课堂笔记…">${escapeHtml(state.classSession.draft.text || "")}</textarea>
+        <button class="btn primary" style="height:44px" data-action="classAdd">添加</button>
+      </div>
+
+      <div class="quickTags">
+        <div class="qtag star" data-action="classTag" data-tag="star"><span class="ico"></span>⭐重点</div>
+        <div class="qtag q" data-action="classTag" data-tag="q"><span class="ico"></span>？不懂</div>
+        <div class="qtag pin" data-action="classTag" data-tag="pin"><span class="ico"></span>📌考点</div>
+        <div class="qtag cam" data-action="classQuick" data-kind="photo"><span class="ico"></span>📷拍照</div>
+        <div class="qtag mic" data-action="classQuick" data-kind="audio"><span class="ico"></span>🎙录音</div>
+      </div>
+
+      <div class="small" style="margin-top:10px">当前标签：${pillHtml(tagMeta(state.classSession.draft.tag||"note").label, tagMeta(state.classSession.draft.tag||"note").pill)} · 提示：结束课堂会自动生成一条“课堂笔记记录”。</div>
+    </div>
+  `;
+}
+
+function renderNotesList(){
+  state.activeTab="notes";
+  setNav({
+    title:"记录",
+    rightLabel:"新建",
+    rightAction:()=>openCreateNoteSheet(),
+    showBack:false
+  });
+
+  const notes = [...state.notes].sort((a,b)=>{
+    if(!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    return (b.createdAt||0) - (a.createdAt||0);
+  });
+
+  view.innerHTML = `
+    <div class="card">
+      <h3>我的记录</h3>
+      <div class="muted">支持 Action Sheet：置顶 / 删除 / 导出；以及从课堂生成的笔记。</div>
+    </div>
+
+    ${notes.map(n=>`
+      <div class="swipeRow" data-action="noteMenu" data-id="${n.id}">
+        <div class="swipeMain">
+          <div class="inner" data-action="openNote" data-id="${n.id}">
+            <div style="flex:1">
+              <div class="listTitle">${escapeHtml(n.title)} ${n.pinned?`<span class="pill primary" style="margin-left:6px">置顶</span>`:""} ${n.meta?.from==="class"?`<span class="pill violet" style="margin-left:6px">课堂</span>`:""}</div>
+              <div class="listDesc">${escapeHtml(n.course||"未命名课程")} · ${new Date(n.createdAt).toLocaleDateString()}</div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+        </div>
+      </div>
+    `).join("")}
+  `;
+}
+
+function renderNoteDetail(){
+  state.activeTab="notes";
+  const note = currentNote();
+  setNav({
+    title: note ? note.title : "记录详情",
+    rightLabel:"整理",
+    rightAction:()=>pushRoute("organize/home"),
+    showBack:true
+  });
+
+  if(!note){ view.innerHTML = `<div class="card"><h3>暂无记录</h3></div>`; return; }
+
+  const bIds = Object.keys(note.blocks || {}).sort((a,b)=>Number(a)-Number(b));
+  const conceptsN = state.concepts.filter(c=>c.noteId===note.id).length;
+  const cardsN = state.flashcards.filter(f=>f.noteId===note.id).length;
+  const quizzesN = state.quizzes.filter(q=>q.noteId===note.id).length;
+
+  view.innerHTML = `
+    <div class="card">
+      <h3>原始笔记（可追溯）</h3>
+      <div class="muted">点击段落查看来源追溯（可拖拽关闭）。</div>
+
+      <div class="sp12"></div>
+
+      ${bIds.map(id=>`
+        <div class="swipeRow" style="margin-top:10px">
+          <div class="swipeMain">
+            <div class="inner" onclick="openSourceSheet(['${id}'])">
+              <div style="flex:1">
+                <div class="listTitle mono">段落#${id}</div>
+                <div class="listDesc">${escapeHtml(note.blocks[id])}</div>
+              </div>
+              <div class="chev">›</div>
+            </div>
+          </div>
+        </div>
+      `).join("")}
+
+      <div class="sp12"></div>
+      <button class="btn primary full" data-action="go" data-to="organize/home">开始整理（生成知识点/卡片）</button>
+    </div>
+
+    <div class="card">
+      <h3>本记录的生成内容</h3>
+      <div class="muted">知识点 ${conceptsN} · 卡片 ${cardsN} · 题目 ${quizzesN}</div>
+      <div class="sp12"></div>
+      <div class="row">
+        <button class="btn secondary" style="flex:1" data-action="go" data-to="cards/gallery">知识点卡片</button>
+        <button class="btn secondary" style="flex:1" data-action="go" data-to="review/home">去复习</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderOrganizeHome(){
+  state.activeTab="notes";
+  const note = currentNote();
+  setNav({title:"整理中心", rightLabel:"生成", rightAction:()=>{ haptic(); if(confirm("将按课堂笔记一键生成知识点/卡片/题目（会覆盖本记录旧生成内容）？")){ regenerateForNote(note.id); toastShow("已生成（待确认）"); render(false);} }, showBack:true});
+
+  const conceptList = state.concepts.filter(c=>c.noteId===note?.id);
+  const cardList = state.flashcards.filter(f=>f.noteId===note?.id);
+  const quizList = state.quizzes.filter(q=>q.noteId===note?.id);
+  const pending = pendingCounts();
+
+  view.innerHTML = `
+    <div class="card">
+      <h3>从课堂笔记到可复习材料</h3>
+      <div class="muted">流程：清洗 → 结构化 → 确认 → 进入复习。（确认前会持续提示回看来源。）</div>
+      <div class="sp12"></div>
+      <div class="grid3">
+        <div class="kpi"><div class="small">知识点</div><div class="big">${conceptList.length}</div></div>
+        <div class="kpi"><div class="small">卡片</div><div class="big">${cardList.length}</div></div>
+        <div class="kpi"><div class="small">题目</div><div class="big">${quizList.length}</div></div>
+      </div>
+      <div class="sp12"></div>
+      <div class="row">
+        <button class="btn primary" style="flex:1" data-action="regen">一键生成</button>
+        <button class="btn secondary" style="flex:1" data-action="go" data-to="cards/gallery">卡片展示</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>确认门控</h3>
+      <div class="muted">待确认：知识点 ${pending.concepts} · 卡片 ${pending.flashcards} · 题目 ${pending.quizzes}。建议先点“来源”回看后再确认。</div>
+    </div>
+
+    <div class="card">
+      <h3>知识点列表（可长按）</h3>
+      <div class="muted">长按呼出操作菜单；点击进入详情。</div>
+    </div>
+
+    ${conceptList.map(c=>`
+      <div class="card" data-longpress="concept" data-id="${c.id}">
+      <div class="flipWrap">
+        <div class="flip ${state.ui.conceptFlip && state.ui.conceptFlip[c.id] ? 'isBack' : ''}">
+          <div class="face front">
+            <div class="step">知识点（正面）</div>
+            <div style="font-weight:1000;font-size:18px;margin-top:6px">${escapeHtml(c.title)}</div>
+            <div class="row" style="margin-top:10px">
+              ${chipHtml(sourcesLabel(c.sources), c.sources)}
+              ${pillHtml("置信："+c.confidence, confidenceKind(c.confidence))}
+              ${pillHtml(c.status, statusKind(c.status))}
+              ${(c.tags||[]).map(t=>pillHtml(t,"neutral")).join("")}
+            </div>
+            <div class="sp12"></div>
+            <div class="row">
+              <button class="btn secondary" style="flex:1" data-action="openSource" data-sources="${c.sources.join(",")}">查看来源</button>
+              <button class="btn secondary" style="flex:1" data-action="toggleConceptFlip" data-id="${c.id}">翻到背面</button>
+            </div>
+          </div>
+
+          <div class="face back">
+            <div class="step">背面（解释/摘要）</div>
+            <div class="muted" style="margin-top:8px">${escapeHtml(c.summary)}</div>
+            <div class="sp12"></div>
+            <div class="row">
+              <button class="btn secondary" style="flex:1" data-action="editConcept" data-id="${c.id}">编辑</button>
+              <button class="btn primary" style="flex:1" data-action="confirmConcept" data-id="${c.id}">确认无误</button>
+            </div>
+            <div class="sp12"></div>
+            <button class="btn ghost full" data-action="toggleConceptFlip" data-id="${c.id}">翻回正面</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    `).join("") || `<div class="card"><div class="muted">尚未生成。点击右上角“生成”或“一键生成”。</div></div>`}
+  `;
+}
+
+function renderCardsGallery(){
+  state.activeTab="notes";
+  const note = currentNote();
+  setNav({title:"知识点卡片", rightLabel:"整理", rightAction:()=>pushRoute("organize/home"), showBack:true});
+
+  const concepts = state.concepts.filter(c=>c.noteId===note?.id);
+  view.innerHTML = `
+    <div class="card">
+      <h3>卡片画廊</h3>
+      <div class="muted">两列卡片：点开看详情；长按呼出 Action Sheet（编辑/删除/来源）。</div>
+      <div class="sp12"></div>
+      <div class="row">
+        <button class="btn primary" style="flex:1" data-action="go" data-to="review/home">去复习</button>
+        <button class="btn secondary" style="flex:1" data-action="regen">重新生成</button>
+      </div>
+    </div>
+
+    <div class="gallery">
+      ${concepts.map(c=>`
+        <div class="kcard" data-longpress="concept" data-id2="${c.id}">
+          <div class="flipWrap">
+            <div class="flip ${state.ui.conceptFlip && state.ui.conceptFlip[c.id] ? 'isBack' : ''}">
+              <div class="face front">
+                <div class="t">${escapeHtml(c.title)}</div>
+                <div class="s">点一下翻面查看摘要与来源</div>
+                <div class="meta">
+                  ${pillHtml(c.status, statusKind(c.status))}
+                  ${pillHtml("置信"+c.confidence, confidenceKind(c.confidence))}
+                  ${(c.tags||[]).slice(0,1).map(t=>pillHtml(t,"neutral")).join("")}
+                </div>
+                <div class="sp12"></div>
+                <div class="row" style="justify-content:space-between">
+                  <button class="btn ghost small" data-action="openConcept" data-id="${c.id}">详情</button>
+                  <button class="btn secondary small" data-action="toggleConceptFlip" data-id="${c.id}">翻转</button>
+                </div>
+              </div>
+              <div class="face back">
+                <div class="t">摘要</div>
+                <div class="s">${escapeHtml(c.summary)}</div>
+                <div class="meta">
+                  ${chipHtml(sourcesLabel(c.sources), c.sources)}
+                </div>
+                <div class="sp12"></div>
+                <div class="row" style="justify-content:space-between">
+                  <button class="btn ghost small" data-action="toggleConceptFlip" data-id="${c.id}">翻回</button>
+                  <button class="btn primary small" data-action="confirmConcept" data-id="${c.id}">确认</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("") || `<div class="card"><div class="muted">暂无知识点。先到“整理中心”生成。</div></div>`}
+    </div>
+  `;
+  bindLongPressForGallery();
+  bindCardFlipTap();
+}
+function bindCardFlipTap(){
+  view.querySelectorAll(".kcard").forEach(card=>{
+    card.addEventListener("click", (e)=>{
+      const btn = e.target.closest("button");
+      if(btn) return; // button has its own action
+      const id = card.getAttribute("data-id2");
+      if(!id) return;
+      state.ui.conceptFlip = state.ui.conceptFlip || {};
+      state.ui.conceptFlip[id] = !state.ui.conceptFlip[id];
+      saveState();
+      render(false);
+    });
+  });
+}
+
+function bindLongPressForGallery(){
+  view.querySelectorAll(".kcard[data-longpress]").forEach(el=>{
+    let t=null;
+    const id = el.getAttribute("data-id2");
+    el.addEventListener("pointerdown", ()=>{
+      t = setTimeout(()=>{
+        haptic();
+        openActionSheet("操作", [
+          {label:"查看来源", action:"lp_openSource"},
+          {label:"编辑", action:"lp_edit"},
+          {label:"复制标题/题干", action:"lp_copy"},
+          {label:"删除", action:"lp_delete", danger:true},
+        ], {type:"concept", id});
+        // payload updated for action sheet
+        state.overlay.payload = {type:"concept", id};
+        saveState();
+      }, 420);
+    });
+    const cancel=()=>{ clearTimeout(t); t=null; };
+    el.addEventListener("pointerup", cancel);
+    el.addEventListener("pointercancel", cancel);
+    el.addEventListener("pointerleave", cancel);
+  });
+}
+
+function renderConceptDetail(){
+  state.activeTab = "notes";
+  const id = state.ui.conceptId;
+  const c = state.concepts.find(x=>x.id===id);
+  if(!c){
+    setNav({title:"知识点详情", rightLabel:null, showBack:true});
+    view.innerHTML = `<div class="card"><h3>未找到</h3></div>`;
+    return;
+  }
+  setNav({title:"知识点详情", rightLabel:null, showBack:true});
+
+  const relatedF = state.flashcards.filter(f=>f.conceptId===c.id);
+  const relatedQ = state.quizzes.filter(q=>q.conceptId===c.id);
+
+  const history = (c.history||[]).slice(0,3).map(h=>`
+    <div class="swipeRow">
+      <div class="swipeMain">
+        <div class="inner" onclick="openSheet('history','历史版本（只读）', '<div class=\'snippet\'>${escapeHtml(JSON.stringify(h.snapshot, null, 2))}</div>')">
+          <div style="flex:1">
+            <div class="listTitle">版本 · ${new Date(h.at).toLocaleString()}</div>
+            <div class="listDesc">点击查看快照（JSON）</div>
+          </div>
+          <div class="chev">›</div>
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+  view.innerHTML = `
+    <div class="card" data-longpress="concept" data-id="${c.id}">
+      <div class="step">知识点</div>
+      <div style="font-weight:1000;font-size:18px;margin-top:6px">${escapeHtml(c.title)}</div>
+      <div class="muted" style="margin-top:8px">${escapeHtml(c.summary)}</div>
+
+      <div class="row" style="margin-top:10px">
+        ${chipHtml(sourcesLabel(c.sources), c.sources)}
+        ${pillHtml("置信："+c.confidence, confidenceKind(c.confidence))}
+        ${pillHtml(c.status, statusKind(c.status))}
+        ${(c.tags||[]).map(t=>pillHtml(t,"neutral")).join("")}
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <button class="btn secondary" data-action="openSource" data-sources="${c.sources.join(",")}">查看来源</button>
+        <button class="btn secondary" data-action="editConcept" data-id="${c.id}">编辑</button>
+        <button class="btn primary" data-action="confirmConcept" data-id="${c.id}">确认无误</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>相关卡片</h3>
+      ${relatedF.map(f=>`
+        <div class="swipeRow" data-longpress="flashcard" data-id="${f.id}">
+          <div class="swipeMain">
+            <div class="inner" onclick="openSheet('card','卡片（预览）', '<div class=\'snippet\'>Q：${escapeHtml(f.q)}\n\nA：${escapeHtml(f.a)}</div><div class=\'sheetactions\'><button class=\'btn secondary\' data-action=\'dismissSheet\'>关闭</button><button class=\'btn primary\' onclick=\"toastShow(\'原型：可跳转复习\')\" >开始复习</button></div>')">
+              <div style="flex:1">
+                <div class="listTitle">${escapeHtml(f.q)}</div>
+                <div class="listDesc">${sourcesLabel(f.sources)} · ${escapeHtml(f.status)} · 下次：${humanDue(f.dueAt)}</div>
+              </div>
+              <div class="chev">›</div>
+            </div>
+          </div>
+        </div>
+      `).join("") || `<div class="muted">暂无</div>`}
+    </div>
+
+    <div class="card">
+      <h3>相关题目</h3>
+      ${relatedQ.map(q=>`
+        <div class="swipeRow" data-longpress="quiz" data-id="${q.id}">
+          <div class="swipeMain">
+            <div class="inner" onclick="toastShow('原型：题目详情可扩展')">
+              <div style="flex:1">
+                <div class="listTitle">${escapeHtml(q.stem)}</div>
+                <div class="listDesc">${sourcesLabel(q.sources)} · ${escapeHtml(q.status)} · 下次：${humanDue(q.dueAt)}</div>
+              </div>
+              <div class="chev">›</div>
+            </div>
+          </div>
+        </div>
+      `).join("") || `<div class="muted">暂无</div>`}
+    </div>
+
+    <div class="card">
+      <h3>版本历史（可追溯）</h3>
+      <div class="muted">每次编辑会保存历史快照（最多保留 8 条）。</div>
+      <div class="sp12"></div>
+      ${history || `<div class="muted">暂无历史</div>`}
+    </div>
+  `;
+}
+
+function renderReviewHome(){
+  state.activeTab = "review";
+  setNav({title:"复习", rightLabel:"洞察", rightAction:()=>pushRoute("review/insights"), showBack:true});
+
+  const dueF = dueFlashcards().length;
+  const dueQ = dueQuizzes().length;
+  const pending = pendingCounts();
+  const mistakesN = state.mistakes.length;
+
+  view.innerHTML = `
+    <div class="card">
+      <h3>今日到期</h3>
+      <div class="muted">卡片 ${dueF} 张 · 题目 ${dueQ} 道（到期优先）</div>
+      <div class="sp12"></div>
+      <div class="seg">
+        <button class="${state.review.mode==='mixed'?'active':''}" data-mode="mixed">混合</button>
+        <button class="${state.review.mode==='flashcards'?'active':''}" data-mode="flashcards">卡片</button>
+        <button class="${state.review.mode==='quizzes'?'active':''}" data-mode="quizzes">题目</button>
+      </div>
+      <div class="sp12"></div>
+      <button class="btn primary full" data-action="startSession">5分钟快练</button>
+      <div class="row" style="margin-top:10px">
+        <button class="btn secondary" style="flex:1" data-action="startFlash">先做卡片</button>
+        <button class="btn secondary" style="flex:1" data-action="startQuiz">先做题目</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>错题本 / 困难卡片 ${mistakesN?`<span class="badge">${mistakesN}</span>`:""}</h3>
+      <div class="muted">答错或“很难/不会”会自动收集，便于集中突破。</div>
+      <div class="sp12"></div>
+      <button class="btn secondary full" data-action="go" data-to="review/mistakes">查看错题本</button>
+    </div>
+
+    <div class="card">
+      <h3>提醒</h3>
+      <div class="muted">待确认：知识点 ${pending.concepts} · 卡片 ${pending.flashcards} · 题目 ${pending.quizzes}。建议复习时点击来源回看后确认。</div>
+    </div>
+  `;
+}
+
+function renderSessionHeader(title){
+  const s = state.review.session;
+  const pct = s ? Math.round((s.idx)/s.queueIds.length * 100) : 0;
+  return `
+    <div class="card">
+      <div class="row" style="justify-content:space-between; align-items:center">
+        <div>
+          <div class="step">${escapeHtml(title)}</div>
+          <div class="muted" style="margin-top:4px">进度：${s ? (s.idx+1) : 0}/${s ? s.queueIds.length : 0} · 正确 ${s ? s.score.correct : 0}</div>
+        </div>
+        <button class="btn danger" data-action="endSession">结束</button>
+      </div>
+      <div class="sp12"></div>
+      <div class="progress"><div class="bar" style="width:${pct}%"></div></div>
+    </div>
+  `;
+}
+function renderReviewSession(){
+  state.activeTab = "review";
+  setNav({title:"5分钟快练", rightLabel:null, showBack:true});
+
+  const s = state.review.session;
+  if(!s){ view.innerHTML = `<div class="card"><h3>暂无会话</h3></div>`; return; }
+
+  const cur = currentSessionItem();
+  if(!cur){ view.innerHTML = `<div class="card"><h3>加载中…</h3></div>`; return; }
+
+  if(cur.type === "flashcard"){
+    const f = cur.item;
+    const flipBack = !!state.ui.flipBack;
+    const tip = (f.status!=="已确认" || f.confidence==="低") ? `
+      <div class="card">
+        <h3>提示</h3>
+        <div class="muted">该卡片为 <b>${escapeHtml(f.status)}</b> / 置信 <b>${escapeHtml(f.confidence)}</b>。建议先查看来源，确认后再进入长期间隔复习。</div>
+        <div class="sp12"></div>
+        <button class="btn secondary full" data-action="openSource" data-sources="${f.sources.join(",")}">查看来源</button>
+      </div>
+    ` : "";
+
+    view.innerHTML = `
+      ${renderSessionHeader("卡片复习")}
+      <div class="flipWrap">
+        <div class="flip ${flipBack?'isBack':''}">
+          <div class="face front">
+            <div class="card">
+              <div class="step">Q</div>
+              <div style="font-weight:1000;font-size:16px;margin-top:6px">${escapeHtml(f.q)}</div>
+              <div class="sp12"></div>
+              <div class="row">
+                ${chipHtml(sourcesLabel(f.sources), f.sources)}
+                ${pillHtml("置信："+f.confidence, confidenceKind(f.confidence))}
+                ${pillHtml(f.status, statusKind(f.status))}
+              </div>
+              <div class="sp12"></div>
+              <button class="btn primary full" data-action="flip">显示答案（翻转）</button>
+            </div>
+          </div>
+
+          <div class="face back">
+            <div class="card">
+              <div class="step">A</div>
+              <div style="white-space:pre-wrap;font-size:14px;margin-top:6px">${escapeHtml(f.a)}</div>
+              <div class="divider"></div>
+              <div class="step">自评（间隔复习）</div>
+              <div class="row" style="margin-top:10px">
+                <button class="btn secondary" data-action="grade" data-grade="0">不会</button>
+                <button class="btn secondary" data-action="grade" data-grade="1">很难</button>
+                <button class="btn secondary" data-action="grade" data-grade="2">还行</button>
+                <button class="btn secondary" data-action="grade" data-grade="3">简单</button>
+              </div>
+              <div class="sp12"></div>
+              <button class="btn ghost full" data-action="flip">回到问题</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${tip}
+    `;
+    return;
+  }
+
+  const q = cur.item;
+  if(!state.ui.quiz) state.ui.quiz = {selected:null, checked:false};
+  const sel = state.ui.quiz.selected;
+  const checked = state.ui.quiz.checked;
+
+  const options = q.options.map((t, i)=>{
+    const k = ["A","B","C","D"][i] || String(i+1);
+    let cls = "opt";
+    if(sel === i) cls += " selected";
+    if(checked){
+      if(i === q.correctIndex) cls += " correct";
+      else if(sel === i && sel !== q.correctIndex) cls += " wrong";
+    }
+    return `<div class="${cls}" data-action="selectOpt" data-opt="${i}">
+      <div class="key">${pillHtml(k, "neutral")}</div>
+      <div>${escapeHtml(t)}</div>
+    </div>`;
+  }).join("<div style='height:10px'></div>");
+
+  const actionBtn = checked
+    ? `<button class="btn primary full" data-action="quizNext">继续</button>`
+    : `<button class="btn primary full" data-action="quizCheck">提交并查看解析</button>`;
+
+  view.innerHTML = `
+    ${renderSessionHeader("题目练习")}
+    <div class="card">
+      <div class="step">题干</div>
+      <div style="font-weight:1000;font-size:15px;margin-top:6px">${escapeHtml(q.stem)}</div>
+
+      <div class="row" style="margin-top:10px">
+        ${chipHtml(sourcesLabel(q.sources), q.sources)}
+        ${pillHtml("置信："+q.confidence, confidenceKind(q.confidence))}
+        ${pillHtml(q.status, statusKind(q.status))}
+      </div>
+
+      ${q.confidence==="低" ? `<div class="muted" style="margin-top:10px">提示：低置信题目建议回看来源后确认。</div>` : ""}
+
+      <div class="divider"></div>
+
+      ${options}
+
+      <div class="sp12"></div>
+      ${actionBtn}
+
+      ${checked ? `
+        <div class="divider"></div>
+        <div class="step">解析</div>
+        <div class="muted" style="margin-top:6px">${escapeHtml(q.explanation)}</div>
+        <div class="sp12"></div>
+        <div class="row">
+          <button class="btn secondary" data-action="openSource" data-sources="${q.sources.join(",")}">查看来源</button>
+          <button class="btn secondary" data-action="editQuiz" data-id="${q.id}">需要修改</button>
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function renderMistakes(){
+  state.activeTab = "review";
+  setNav({title:"错题本", rightLabel:null, showBack:true});
+
+  const items = state.mistakes.slice(0, 20).map(m=>{
+    if(m.type==="quiz"){
+      const q = state.quizzes.find(x=>x.id===m.refId);
+      if(!q) return "";
+      return `
+        <div class="swipeRow">
+          <div class="swipeMain">
+            <div class="inner" onclick="toastShow('原型：可跳转到题目详情')">
+              <div style="flex:1">
+                <div class="listTitle">${escapeHtml(q.stem)}</div>
+                <div class="listDesc">题目 · ${new Date(m.at).toLocaleString()} · ${m.reason==="wrong"?"答错":"困难"}</div>
+              </div>
+              <div class="chev">›</div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      const f = state.flashcards.find(x=>x.id===m.refId);
+      if(!f) return "";
+      return `
+        <div class="swipeRow">
+          <div class="swipeMain">
+            <div class="inner" onclick="toastShow('原型：可跳转到卡片详情')">
+              <div style="flex:1">
+                <div class="listTitle">${escapeHtml(f.q)}</div>
+                <div class="listDesc">卡片 · ${new Date(m.at).toLocaleString()} · ${m.reason==="wrong"?"不会":"很难"}</div>
+              </div>
+              <div class="chev">›</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }).join("");
+
+  view.innerHTML = `
+    <div class="card">
+      <h3>集中突破</h3>
+      <div class="muted">这里收集了你答错/评难的项目。建议优先点“来源”回看，再进入复习。</div>
+    </div>
+    ${items || `<div class="card"><div class="muted">暂无错题（很强！）</div></div>`}
+    <div class="card">
+      <button class="btn danger full" onclick="if(confirm('清空错题本？')){state.mistakes=[];saveState();render(false);toastShow('已清空');}">清空错题本</button>
+    </div>
+  `;
+}
+
+function renderInsights(){
+  state.activeTab="review";
+  setNav({title:"洞察", rightLabel:null, showBack:true});
+
+  const fSeen = state.flashcards.reduce((a,c)=>a+(c.stats?.seen||0),0);
+  const fCorrect = state.flashcards.reduce((a,c)=>a+(c.stats?.correct||0),0);
+  const qSeen = state.quizzes.reduce((a,q)=>a+(q.stats?.seen||0),0);
+  const qCorrect = state.quizzes.reduce((a,q)=>a+(q.stats?.correct||0),0);
+  const fAcc = fSeen ? Math.round(fCorrect/fSeen*100) : 0;
+  const qAcc = qSeen ? Math.round(qCorrect/qSeen*100) : 0;
+  const lowConfPending = state.concepts.filter(x=>x.confidence==="低" && x.status!=="已确认").length;
+
+  view.innerHTML = `
+    <div class="card">
+      <h3>本地统计</h3>
+      <div class="grid2">
+        <div class="kpi"><div class="small">卡片正确率</div><div class="big">${fAcc}%</div></div>
+        <div class="kpi"><div class="small">题目正确率</div><div class="big">${qAcc}%</div></div>
+      </div>
+      <div class="sp12"></div>
+      <div class="muted">数据来自你在“快练”中作答与自评（localStorage）。</div>
+    </div>
+
+    <div class="card">
+      <h3>风险提示</h3>
+      <div class="muted">低置信待确认知识点：<b>${lowConfPending}</b> 条。建议回看来源片段后再确认。</div>
+      <div class="sp12"></div>
+      <button class="btn primary full" data-action="go" data-to="organize/home">去确认（整理中心）</button>
+    </div>
+
+    <div class="card">
+      <h3>到期任务</h3>
+      <div class="muted">卡片到期：${dueFlashcards().length} 张；题目到期：${dueQuizzes().length} 道。</div>
+      <div class="sp12"></div>
+      <button class="btn secondary full" data-action="startSession">立即快练</button>
+    </div>
+  `;
+}
+
+function renderSettings(){
+  state.activeTab="me";
+  setNav({title:"我的", rightLabel:null, showBack:true});
+
+  view.innerHTML = `
+    <div class="card">
+      <h3>个人信息</h3>
+      <div class="row">
+        <div style="width:48px;height:48px;border-radius:18px;background:var(--border)"></div>
+        <div>
+          <div style="font-weight:1000">Sally · 大二</div>
+          <div class="muted" style="margin-top:4px">默认本地存储 · 分享需确认</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>设置</h3>
+      <div class="swipeRow">
+        <div class="swipeMain">
+          <div class="inner" onclick="toastShow('原型：修改提醒时间占位')">
+            <div style="flex:1">
+              <div class="listTitle">提醒：每天 ${escapeHtml(state.settings.reminder)}</div>
+              <div class="listDesc">可修改</div>
+            </div>
+            <div class="chev">›</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sp12"></div>
+      <button class="btn secondary full" onclick="exportJson()">导出数据（JSON）</button>
+    </div>
+
+    <div class="card">
+      <h3>开发者</h3>
+      <div class="muted">本原型使用 localStorage 保存课堂记录、整理结果、确认状态与复习数据。</div>
+      <div class="sp12"></div>
+      <button class="btn danger full" data-action="resetData">重置本地数据（清空）</button>
+    </div>
+  `;
+}
+
+/* Create note sheet */
+function openCreateNoteSheet(){
+  const body = `
+    <div class="sp12"></div>
+    <div class="muted">新建一个记录（原型：仅做本地存储）。</div>
+    <div class="sp12"></div>
+    <div class="step">标题</div>
+    <input id="newNoteTitle" class="textInput" placeholder="例如：01/14 虚拟存储" />
+    <div class="sp12"></div>
+    <div class="step">课程</div>
+    <input id="newNoteCourse" class="textInput" placeholder="例如：计组 / 高数 / 英语" />
+    <div class="sp12"></div>
+    <div class="step">笔记内容（可选）</div>
+    <textarea id="newNoteBody" class="textArea" placeholder="用 ⭐/？/📌 标注…"></textarea>
+    <div class="sp12"></div>
+    <button class="btn primary full" data-action="createNoteConfirm">创建</button>
+  `;
+  openSheet("createNote", "新建记录", body, null);
+}
+
+/* Long press binding for list cards (concept/flashcard/quiz + classroom items) */
+function bindLongPress(){
+  view.querySelectorAll("[data-longpress]").forEach(el=>{
+    let t=null;
+    const type = el.getAttribute("data-longpress");
+    const id = el.getAttribute("data-id");
+    el.addEventListener("pointerdown", ()=>{
+      t = setTimeout(()=>{
+        haptic();
+        if(type==="classitem"){
+          openActionSheet("课堂条目", [
+            {label:"编辑", action:"class_edit"},
+            {label:"删除", action:"class_delete", danger:true},
+          ], {type:"classitem", id});
+          state.overlay.payload = {type:"classitem", id};
+          saveState();
+          // override actions quickly
+          sheetBody.querySelectorAll(".sheetItem[data-action]").forEach(item=>{
+            item.addEventListener("click", ()=>{
+              const act = item.getAttribute("data-action");
+              if(act==="class_edit"){ closeSheet(); editClassItem(id); }
+              if(act==="class_delete"){ closeSheet(); deleteClassItem(id); }
+            }, {once:true});
+          });
+          return;
+        }
+
+        openActionSheet("操作", [
+          {label:"查看来源", action:"lp_openSource"},
+          {label:"编辑", action:"lp_edit"},
+          {label:"复制标题/题干", action:"lp_copy"},
+          {label:"删除", action:"lp_delete", danger:true},
+        ], {type, id});
+        state.overlay.payload = {type, id};
+        saveState();
+      }, 420);
+    });
+    const cancel=()=>{ clearTimeout(t); t=null; };
+    el.addEventListener("pointerup", cancel);
+    el.addEventListener("pointercancel", cancel);
+    el.addEventListener("pointerleave", cancel);
+  });
+}
+
+/* Actions binding */
+function bindActions(){
+  view.querySelectorAll("[data-action]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const action = el.getAttribute("data-action");
+      const id = el.getAttribute("data-id");
+      const to = el.getAttribute("data-to");
+      const sources = el.getAttribute("data-sources");
+      const tag = el.getAttribute("data-tag");
+      const kind = el.getAttribute("data-kind");
+
+      if(action==="go") pushRoute(to);
+      if(action==="openSource") openSourceSheet((sources||"").split(",").filter(Boolean));
+      if(action==="dismissSheet") closeSheet();
+
+      if(action==="openNote"){ setCurrentNote(id); pushRoute("notes/detail"); }
+
+      if(action==="openConcept"){ state.ui.conceptId = id; saveState(); pushRoute("concept/detail"); }
+
+      if(action==="toggleConceptFlip"){
+        state.ui.conceptFlip = state.ui.conceptFlip || {};
+        state.ui.conceptFlip[id] = !state.ui.conceptFlip[id];
+        saveState();
+        render(false);
+      }
+
+      if(action==="confirmConcept") confirmItem("concept", id);
+      if(action==="editConcept") editItem("concept", id);
+
+      if(action==="editQuiz") editItem("quiz", id);
+
+      if(action==="startSession") startSession(state.review.mode);
+      if(action==="startFlash") startSession("flashcards");
+      if(action==="startQuiz") startSession("quizzes");
+      if(action==="endSession") endSession();
+
+      if(action==="flip"){ state.ui.flipBack = !state.ui.flipBack; saveState(); render(false); }
+
+      if(action==="grade"){
+        const grade = Number(el.getAttribute("data-grade"));
+        const cur = currentSessionItem();
+        if(!cur || cur.type!=="flashcard") return;
+        const f = cur.item;
+        scheduleCard(f, grade);
+        if(grade>=2) state.review.session.score.correct += 1;
+        if(f.status!=="已确认" && grade>=2) f.status="已确认";
+        saveState(); haptic();
+        toastShow(grade===0?"稍后再见":(grade===1?"很难：安排更近":(grade===2?"还行：已安排":"简单：间隔更长")));
+        nextInSession();
+      }
+
+      if(action==="selectOpt"){
+        const idx = Number(el.getAttribute("data-opt"));
+        if(state.ui.quiz.checked) return;
+        state.ui.quiz.selected = idx;
+        saveState(); render(false);
+      }
+      if(action==="quizCheck"){
+        const cur = currentSessionItem();
+        if(!cur || cur.type!=="quiz") return;
+        if(state.ui.quiz.selected === null || state.ui.quiz.selected === undefined){
+          toastShow("请选择一个选项"); return;
+        }
+        state.ui.quiz.checked = true;
+        const q = cur.item;
+        const correct = state.ui.quiz.selected === q.correctIndex;
+        if(correct) state.review.session.score.correct += 1;
+        scheduleQuiz(q, correct);
+        if(q.status!=="已确认" && correct && q.confidence!=="低") q.status="已确认";
+        saveState(); haptic(); toastShow(correct ? "答对了 ✅" : "答错了 ❌");
+        render(false);
+      }
+      if(action==="quizNext"){ nextInSession(); }
+
+      if(action==="createNoteConfirm"){
+        const title = document.querySelector("#newNoteTitle")?.value?.trim();
+        const course = document.querySelector("#newNoteCourse")?.value?.trim();
+        const body = document.querySelector("#newNoteBody")?.value || "";
+        if(!title){ toastShow("请填写标题"); return; }
+        const idNew = uid("note");
+        const blocks = {};
+        if(body.trim()){
+          const lines = body.split(/\n+/).filter(Boolean);
+          lines.slice(0,10).forEach((ln, i)=> blocks[String(i+1)] = ln);
+        } else {
+          blocks["1"] = "📝 记录：（示例）";
+        }
+        state.notes.unshift({id:idNew, title, course: course||"未命名课程", createdAt: now(), pinned:false, blocks, meta:{from:"manual", sessionId:null}});
+        setCurrentNote(idNew);
+        saveState(); haptic(); toastShow("已创建记录");
+        closeSheet();
+        pushRoute("notes/detail");
+      }
+
+      if(action==="resetData") resetState();
+
+      if(action==="regen"){
+        const note = currentNote();
+        if(!note){ toastShow("无记录"); return; }
+        if(confirm("一键生成将覆盖本记录旧生成内容，继续？")){
+          regenerateForNote(note.id);
+          toastShow("已生成（待确认）");
+          render(false);
+        }
+      }
+
+      // Classroom actions
+      if(action==="classHelp"){
+        openSheet("help", "课堂输入小贴士", `
+          <div class="snippet">
+1) ⭐：关键结论/公式/定义（更可能生成“高置信”知识点）
+2) 📌：老师强调/考试点（会被标记为考点）
+3) ？：不懂/疑问（会生成低置信卡片，提醒回看来源）
+4) 📷/🎙：用于记录板书/讲解片段（原型用占位）
+5) 结束课堂：自动生成课堂笔记 → 去整理中心一键生成卡片
+          </div>
+          <div class="sheetactions">
+            <button class="btn primary" data-action="dismissSheet">知道了</button>
+          </div>
+        `);
+      }
+
+      if(action==="classTag"){
+        if(!state.classSession) return;
+        state.classSession.draft.tag = tag;
+        saveState();
+        toastShow("已选择标签");
+        render(false);
+      }
+      if(action==="classQuick"){
+        if(!state.classSession) return;
+        if(kind==="photo") addClassItem({tag:"photo", type:"photo", text:"（照片占位：板书/课件）"});
+        if(kind==="audio") addClassItem({tag:"audio", type:"audio", text:"（录音占位：讲解片段）"});
+        render(false);
+      }
+      if(action==="classAdd"){
+        if(!state.classSession) return;
+        const ta = document.querySelector("#classDraft");
+        const txt = ta?.value || "";
+        const t = state.classSession.draft.tag || "note";
+        addClassItem({tag: t, type:"text", text: txt});
+        render(false);
+      }
+      if(action==="editClassItem"){
+        if(!state.classSession) return;
+        editClassItem(id);
+      }
+
+      if(action==="noteMenu"){
+        // tap card background (not inner open) -> menu
+        // We'll keep menu on long press via browser; so action here kept empty
+      }
+    });
+  });
+
+  // Seg buttons
+  const segBtns = view.querySelectorAll(".seg button");
+  segBtns.forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const mode = btn.getAttribute("data-mode");
+      state.review.mode = mode;
+      saveState();
+      render(false);
+    });
+  });
+
+  // Save draft on input
+  const classDraft = view.querySelector("#classDraft");
+  if(classDraft && state.classSession){
+    classDraft.addEventListener("input", ()=>{
+      state.classSession.draft.text = classDraft.value;
+      saveState();
+    });
+  }
+
+  bindLongPress();
+}
+
+/* Render router */
+function render(withSkeleton=false){
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.getAttribute("data-tab")===state.activeTab));
+
+  view.classList.remove("enter","pop");
+  void view.offsetWidth;
+  view.classList.add(state.navAnim === "pop" ? "pop" : "enter");
+
+  if(withSkeleton){
+    renderSkeleton();
+    setTimeout(()=>render(false), 220);
+    return;
+  }
+
+  const r = state.route;
+  if(r==="courses/home") renderCoursesHome();
+  else if(r==="courses/live") renderCoursesLive();
+  else if(r==="notes/list") renderNotesList();
+  else if(r==="notes/detail") renderNoteDetail();
+  else if(r==="organize/home") renderOrganizeHome();
+  else if(r==="cards/gallery") renderCardsGallery();
+  else if(r==="concept/detail") renderConceptDetail();
+  else if(r==="review/home") renderReviewHome();
+  else if(r==="review/session") renderReviewSession();
+  else if(r==="review/mistakes") renderMistakes();
+  else if(r==="review/insights") renderInsights();
+  else if(r==="me/settings") renderSettings();
+  else renderCoursesHome();
+
+  bindActions();
+}
+
+/* Init */
+(function init(){
+  const map = { courses:"courses/home", notes:"notes/list", review:"review/home", me:"me/settings" };
+  if(!state.ui) state.ui = {toast:null, flipBack:false, quiz:{selected:null, checked:false}, conceptId:null, conceptFlip:{}};
+  if(!state.ui.conceptFlip) state.ui.conceptFlip = {};
+  if(!state.route || !map[state.activeTab]){
+    state.activeTab = "courses";
+    state.route = "courses/home";
+    state.stack = [];
+    saveState();
+  }
+})();
+render(false);
+</script>
+</body>
+</html>
